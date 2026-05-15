@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BTC Lottery Miner</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@400;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#0B0E11">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+  <div id="soloAlert" class="solo-alert">🚨 UM MINERADOR SOLO ACABOU DE GANHAR 3.125 BTC! 🚨</div>
+  <div class="bg-glow"></div>
+
+  <!-- MODAL DE CONFIGURAÇÃO DE WALLET -->
+  <div class="modal-overlay hidden" id="walletModal" style="display:none;">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <div class="modal-icon">₿</div>
+      <h2>Carteira Bitcoin</h2>
+      <p>Cole seu endereço BTC para receber os 3.125 BTC caso acerte o bloco.</p>
+      <input type="text" id="walletInput" placeholder="bc1q..." spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off">
+      <button onclick="saveWallet()" id="btnSaveWallet">SALVAR E INICIAR MINERAÇÃO</button>
+    </div>
+  </div>
+
+  <header class="header">
+    <div class="logo">
+      <div class="logo-icon">🎰</div>
+      <div>
+        <div class="logo-title">BTC LOTTERY MINER</div>
+        <div class="logo-sub">SOLO MINING TERMINAL</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="price-box">
+        <span class="price-label">BTC/USD</span>
+        <span class="price-val" id="btcUsd">—</span>
+      </div>
+      <div class="price-box">
+        <span class="price-label">BTC/BRL</span>
+        <span class="price-val" id="btcBrl">—</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="grid-top">
+      <!-- Main Hashrate & Graph -->
+      <div class="card hashrate-card">
+        <div class="card-title">⚡ PODER DE PROCESSAMENTO (CHANCES DE GANHAR)</div>
+        <div style="display: flex; justify-content: space-between; align-items: flex-end;">
+          <div>
+            <span class="hash-val" id="hashrate">0.00</span>
+            <span class="hash-unit">MH/s</span>
+          </div>
+          <div class="hash-sub">
+            <span>Pico: <strong id="peakHash" style="color:var(--btc-gold)">0.00</strong></span>
+          </div>
+        </div>
+        
+        <div class="chart-container">
+          <canvas id="hashChart"></canvas>
+        </div>
+
+        <div class="reward-box">
+          <div class="rb-label">PRÊMIO TOTAL DO BLOCO</div>
+          <div class="rb-val">3.125 BTC</div>
+          <div class="rb-fiat" id="rewardFiat">~ R$ 0.00</div>
+        </div>
+      </div>
+
+      <!-- Controls & Connection -->
+      <div class="card controls-card">
+        <div class="card-title">🕹️ CONTROLES GERAIS</div>
+        <div class="controls">
+          <button class="btn btn-primary" onclick="openModal()">🚀 INICIAR LOTTERY MINER</button>
+          <button class="btn" onclick="openModal()">⚙️ MINHA CARTEIRA BTC</button>
+          
+          <div style="margin-top: 10px;">
+            <span style="font-size:11px; color:var(--text-muted); font-weight:bold;">USO DE CPU (SOMENTE PC):</span>
+            <select id="powerMode" onchange="changePower()" style="background:var(--bg-main); color:var(--text-main); border:1px solid var(--accent); padding:10px; border-radius:8px; width:100%; margin-top:5px; font-family:'JetBrains Mono'; font-size:12px; cursor:pointer;">
+              <option value="30">Leve (30% - Trabalhar e Assistir)</option>
+              <option value="50" selected>Normal (50% - Recomendado)</option>
+              <option value="80">Forte (80% - Rápido)</option>
+              <option value="100">Máximo (100% - PC Dedicado)</option>
+            </select>
+          </div>
+        </div>
+        
+        <div class="status-panel">
+          <div class="card-title">🔗 STATUS DO NERDMINER</div>
+          
+          <div class="info-row">
+            <span>Status:</span>
+            <strong id="minerStatus" style="color:#FF4444">AGUARDANDO CARTEIRA</strong>
+          </div>
+          
+          <div class="info-row">
+            <span>Hardware:</span>
+            <strong style="color:#fff"><span id="cpuName">Processador</span> (<span id="cpuThreads">4</span>x)</strong>
+          </div>
+
+          <div class="status-row">
+            <span>Pool de Loteria:</span>
+            <span class="status-value" style="color:#fff;">public-pool.io:21496</span>
+          </div>
+          
+          <div class="info-row">
+            <span>Uptime (Atividade):</span>
+            <strong style="color:#00d278" id="uptimeMiner">0h 0m</strong>
+          </div>
+          
+          <div class="info-row">
+            <span>Blocos Minerados:</span>
+            <strong style="color:var(--btc-orange)">0 (Ainda)</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 6 Stats Grid (New Info) -->
+    <div class="stats-grid">
+      <div class="stat-item">
+        <div class="st-icon">📦</div>
+        <div class="st-label">BLOCO ATUAL (REDE)</div>
+        <div class="st-val new-block" id="blockHeight">—</div>
+        <div class="st-sub">Sincronizado</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="st-icon">🎯</div>
+        <div class="st-label">DIFICULDADE GLOBAL</div>
+        <div class="st-val" id="networkDiff" style="font-size:16px">—</div>
+        <div class="st-sub">Chances 1 em Bilhões</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="st-icon">⏳</div>
+        <div class="st-label">PRÓXIMO HALVING</div>
+        <div class="st-val" id="halvingDays">—</div>
+        <div class="st-sub">Restam <span id="halvingBlocks">—</span> Blocos</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="st-icon">🏭</div>
+        <div class="st-label">ÚLTIMO BLOCO MINERADO</div>
+        <div class="st-val" id="lastPool" style="font-size:16px">—</div>
+        <div class="st-sub" style="color:var(--text-muted)">Pool ganhadora na rede</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="st-icon">🎫</div>
+        <div class="st-label">TICKETS (SHARES VÁLIDOS)</div>
+        <div class="st-val" id="validShares">—</div>
+        <div class="st-sub">Tentativas aceitas na Pool</div>
+      </div>
+
+      <div class="stat-item">
+        <div class="st-icon">🏆</div>
+        <div class="st-label">SUA MELHOR TENTATIVA</div>
+        <div class="st-val" id="bestShare">—</div>
+        <div class="st-sub">Share de maior dificuldade</div>
+      </div>
+    </div>
+
+    <div style="text-align:center; font-size:11px; color:var(--text-muted); margin-top: 20px;">
+      ⚠️ Aviso: Solo Mining de Bitcoin (NerdMiner) é como jogar na loteria. O prêmio é gigantesco, mas as chances são limitadas pelo seu hardware.<br>
+      <span style="display:block; margin-top:10px; color:var(--btc-orange); font-weight:bold; letter-spacing:1px;">CRIADO POR EDUCABRAL</span>
+    </div>
+
+  </main>
+
+  <script src="app2.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then(function(registrations) {
+        for(let registration of registrations) {
+          registration.unregister();
+        }
+      });
+      
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('/sw.js');
+      });
+    }
+  </script>
+</body>
+</html>
